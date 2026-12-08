@@ -214,35 +214,59 @@ def age_sex_scores(
     loaded_mats = np.asarray([cm.load() for cm in connectivity_matrices], dtype=np.float32)
     connectivity_features = sym_matrix_to_vec(loaded_mats, discard_diagonal=True)
 
-    sex_summary = training_pipeline(
-        connectivity_features,
-        genders,
-        task_type="classification",
-        n_splits=n_splits,
-        n_pca=n_pca,
-        n_jobs=n_jobs,
-        random_state=random_state,
-        sites=sites,
-    )
-
-    age_summary = training_pipeline(
-        connectivity_features,
-        ages,
-        task_type="regression",
-        n_splits=n_splits,
-        n_pca=n_pca,
-        n_jobs=n_jobs,
-        random_state=random_state,
-        sites=sites,
-    )
-
-    return {
-        "sex_auc": float(sex_summary.loc["roc_auc", "mean"]),  # type: ignore[arg-type]
-        "sex_auc_ci_lower": float(sex_summary.loc["roc_auc", "ci_lower"]),  # type: ignore[arg-type]
-        "sex_auc_ci_upper": float(sex_summary.loc["roc_auc", "ci_upper"]),  # type: ignore[arg-type]
-        "sex_accuracy": float(sex_summary.loc["accuracy", "mean"]),  # type: ignore[arg-type]
-        "age_mae": float(-age_summary.loc["mae", "mean"]),  # type: ignore[arg-type, operator]
-        "age_mae_ci_lower": float(-age_summary.loc["mae", "ci_upper"]),  # type: ignore[arg-type, operator]
-        "age_mae_ci_upper": float(-age_summary.loc["mae", "ci_lower"]),  # type: ignore[arg-type, operator]
-        "age_r2": float(age_summary.loc["r2", "mean"]),  # type: ignore[arg-type]
+    scores = {
+        "sex_auc": np.nan,
+        "sex_auc_ci_lower": np.nan,
+        "sex_auc_ci_upper": np.nan,
+        "sex_accuracy": np.nan,
+        "age_mae": np.nan,
+        "age_mae_ci_lower": np.nan,
+        "age_mae_ci_upper": np.nan,
+        "age_r2": np.nan,
     }
+
+    try:
+        sex_summary = training_pipeline(
+            connectivity_features,
+            genders,
+            task_type="classification",
+            n_splits=n_splits,
+            n_pca=n_pca,
+            n_jobs=n_jobs,
+            random_state=random_state,
+            sites=sites,
+        )
+        scores.update(
+            {
+                "sex_auc": float(sex_summary.loc["roc_auc", "mean"]),  # type: ignore[arg-type]
+                "sex_auc_ci_lower": float(sex_summary.loc["roc_auc", "ci_lower"]),  # type: ignore[arg-type]
+                "sex_auc_ci_upper": float(sex_summary.loc["roc_auc", "ci_upper"]),  # type: ignore[arg-type]
+                "sex_accuracy": float(sex_summary.loc["accuracy", "mean"]),  # type: ignore[arg-type]
+            }
+        )
+    except (ValueError, np.linalg.LinAlgError) as exc:
+        logger.warning(f"[age_sex_prediction] Skipping sex prediction for this group due to error: {exc!r}")
+
+    try:
+        age_summary = training_pipeline(
+            connectivity_features,
+            ages,
+            task_type="regression",
+            n_splits=n_splits,
+            n_pca=n_pca,
+            n_jobs=n_jobs,
+            random_state=random_state,
+            sites=sites,
+        )
+        scores.update(
+            {
+                "age_mae": float(-age_summary.loc["mae", "mean"]),  # type: ignore[arg-type, operator]
+                "age_mae_ci_lower": float(-age_summary.loc["mae", "ci_upper"]),  # type: ignore[arg-type, operator]
+                "age_mae_ci_upper": float(-age_summary.loc["mae", "ci_lower"]),  # type: ignore[arg-type, operator]
+                "age_r2": float(age_summary.loc["r2", "mean"]),  # type: ignore[arg-type]
+            }
+        )
+    except (ValueError, np.linalg.LinAlgError) as exc:
+        logger.warning(f"[age_sex_prediction] Skipping age prediction for this group due to error: {exc!r}")
+
+    return scores

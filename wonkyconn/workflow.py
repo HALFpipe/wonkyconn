@@ -262,21 +262,18 @@ def make_record(
         record["gradients_similarity"] = calculate_gradients_similarity(gradients, gradients_group)
 
     if "prediction" in metrics:
-        try:
-            record.update(
-                age_sex_scores(
-                    connectivity_matrices,
-                    ages=seg_data_frame["age"].to_numpy(),
-                    genders=seg_data_frame["gender"].to_numpy(),
-                    sites=seg_data_frame["site"].to_numpy() if site_correction else None,
-                    n_splits=_DEFAULT_N_SPLITS,
-                    random_state=42,
-                    n_pca=_DEFAULT_N_PCA,
-                    n_jobs=_DEFAULT_N_JOBS,
-                )
+        record.update(
+            age_sex_scores(
+                connectivity_matrices,
+                ages=seg_data_frame["age"].to_numpy(),
+                genders=seg_data_frame["gender"].to_numpy(),
+                sites=seg_data_frame["site"].to_numpy() if site_correction else None,
+                n_splits=_DEFAULT_N_SPLITS,
+                random_state=42,
+                n_pca=_DEFAULT_N_PCA,
+                n_jobs=_DEFAULT_N_JOBS,
             )
-        except (ValueError, np.linalg.LinAlgError) as exc:
-            logger.warning(f"[age_sex_prediction] Skipping age/sex prediction for this group due to error: {exc!r}")
+        )
 
     return record
 
