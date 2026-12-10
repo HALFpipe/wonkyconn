@@ -158,7 +158,8 @@ def training_pipeline(
             (
                 "pca",
                 PCA(
-                    n_components=n_pca,
+                    # Use at most one component per training sample
+                    n_components=min(n_pca, *(train_indices.size for train_indices, _ in splits)),
                     svd_solver="randomized",
                     random_state=random_state,
                 ),
