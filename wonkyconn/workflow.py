@@ -200,7 +200,7 @@ def make_record(
         logger.info(f"Found {len(subjects)} subjects")
 
     by_subject: dict[str, list[ConnectivityMatrix]] = defaultdict(list)
-    for sub, conn in zip(subjects, filtered):
+    for sub, conn in zip(subjects, filtered, strict=False):
         by_subject[sub].append(conn)
 
     subjects_grouped: list[str] = list()
