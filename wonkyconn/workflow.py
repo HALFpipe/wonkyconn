@@ -199,9 +199,23 @@ def make_record(
     else:
         logger.info(f"Found {len(subjects)} subjects")
 
+    by_subject: dict[str, list[ConnectivityMatrix]] = defaultdict(list)
+    for sub, conn in zip(subjects, filtered):
+        by_subject[sub].append(conn)
+
+    subjects_grouped: list[str] = list()
+    filtered_grouped: list[ConnectivityMatrix] = list()
+    for sub, matrices in by_subject.items():
+        first_matrix = matrices[0]
+        logger.debug(f"Subject {sub} has {len(matrices)} connectivity matrices")
+        first_matrix.extra_paths = [cm.path for cm in matrices[1:]]
+
+        subjects_grouped.append(sub)
+        filtered_grouped.append(first_matrix)
+
     # Renaming for consistency
-    connectivity_matrices[:] = filtered
-    seg_data_frame = data_frame.loc[subjects]
+    connectivity_matrices[:] = filtered_grouped
+    seg_data_frame = data_frame.loc[subjects_grouped]
 
     (seg,) = index.get_tag_values(seg_key, {c.path for c in connectivity_matrices})
     distance_matrix = distance_matrices[seg]
