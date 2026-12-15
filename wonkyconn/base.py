@@ -1,12 +1,11 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import cached_property
 from pathlib import Path
 from typing import Any
-from .logger import logger
 
 import numpy as np
 from numpy import typing as npt
-from dataclasses import dataclass, field
+
 
 @dataclass
 class ConnectivityMatrix:
@@ -31,15 +30,12 @@ class ConnectivityMatrix:
             ndarray: The loaded connectivity matrix as a NumPy array.
         """
         skiprows = 1 if self.has_header else 0
-        # If multiple runs/task/sessions/directions are available, 
+        # If multiple runs/task/sessions/directions are available,
         # average the connectivity matrices for each subject
-        mats = [
-            np.loadtxt(p, delimiter="\t", skiprows=skiprows)
-            for p in [self.path, *self.extra_paths]
-        ]
+        mats = [np.loadtxt(p, delimiter="\t", skiprows=skiprows) for p in [self.path, *self.extra_paths]]
         if len(mats) == 1:
             return mats[0]
-        
+
         return np.nanmean(mats, axis=0)
 
     @cached_property
