@@ -161,7 +161,7 @@ def test_age_sex_scores(tmp_path: Path) -> None:
         square = rng.normal(size=(region_count, region_count)).astype(np.float32)
         path = tmp_path / f"sub-{i}.tsv"
         np.savetxt(path, square + square.T, delimiter="\t")
-        matrices.append(ConnectivityMatrix([path], metadata=dict()))
+        matrices.append(ConnectivityMatrix([path], metadata=list(dict())))
 
     ages = rng.uniform(18.0, 80.0, subject_count)
     genders = np.array(["m", "f"] * (subject_count // 2))
