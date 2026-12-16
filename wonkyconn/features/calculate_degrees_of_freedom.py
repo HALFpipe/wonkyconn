@@ -1,10 +1,9 @@
 """Calculate degree of freedom"""
 
 from functools import partial
-from typing import Callable, NamedTuple, Sequence
+from typing import Any, Callable, NamedTuple, Sequence
 
 import numpy as np
-import pandas as pd
 
 from ..base import ConnectivityMatrix
 
@@ -27,9 +26,9 @@ def calculate_degrees_of_freedom_loss(
         DegreesOfFreedomLossResult: Percentages for confound regression, motion
             scrubbing, and non-steady-state volume removal.
     """
-    count: list[int] = [connectivity_matrix.metadata["NumberOfVolumes"] for connectivity_matrix in connectivity_matrices]
+    # count: list[int] = [connectivity_matrix.metadata["NumberOfVolumes"] for connectivity_matrix in connectivity_matrices]
 
-    calculate = partial(calculate_for_key, connectivity_matrices, count)
+    calculate = partial(calculate_for_key, connectivity_matrices)  # , count)
     return DegreesOfFreedomLossResult(
         confound_regression_percentage=calculate(
             keys=["ConfoundRegressors"],
@@ -45,8 +44,7 @@ def calculate_degrees_of_freedom_loss(
     )
 
 
-def _get_value(connectivity_matrix: ConnectivityMatrix, keys: list[str]) -> float | Sequence[str] | None:
-    metadata = connectivity_matrix.metadata
+def _get_value(metadata: dict[str, Any], keys: list[str]) -> float | Sequence[str] | None:
     for key in keys:
         if key not in metadata:
             continue
@@ -60,7 +58,6 @@ def _get_value(connectivity_matrix: ConnectivityMatrix, keys: list[str]) -> floa
 
 def calculate_for_key(
     connectivity_matrices: list[ConnectivityMatrix],
-    count: Sequence[int],
     keys: list[str],
     predicate: Callable[[str], bool] | None = None,
 ) -> float:
@@ -77,26 +74,26 @@ def calculate_for_key(
     Returns:
         float: The mean percentage.
     """
+    percentages: list[float] = []
+    for connectivity_matrix in connectivity_matrices:
+        proportions: list[float] = []
+        # Average per run, then average across runs for each subject
+        for metadata in connectivity_matrix.metadata:
+            value = _get_value(metadata, keys)
+            if value is None:
+                continue
+            count = metadata["NumberOfVolumes"]
+            if isinstance(value, float):
+                proportions.append(value / count)
+            elif isinstance(value, Sequence):
+                k = len(value) if predicate is None else sum(1 for v in value if predicate(v))
+                proportions.append(k / count)
+            else:
+                raise ValueError(f"Unexpected value for `{keys}`: {value}")
+        if proportions:
+            percentages.append(float(np.mean(proportions)) * 100)
 
-    values: Sequence[float | Sequence[str] | None] = [
-        _get_value(connectivity_matrix, keys) for connectivity_matrix in connectivity_matrices
-    ]
-
-    if all(value is None for value in values):
+    if not percentages:
         return np.nan
 
-    proportions: list[float] = []
-    for value, c in zip(values, count, strict=True):
-        if isinstance(value, float):
-            proportions.append(value / c)
-        elif isinstance(value, Sequence):
-            if predicate is None:
-                k = len(value)
-            else:
-                k = sum(1 for v in value if predicate(v))
-            proportions.append(k / c)
-        else:
-            raise ValueError(f"Unexpected value for `{keys}`: {value}")
-
-    percentages: pd.Series = pd.Series(proportions) * 100
-    return percentages.mean()
+    return float(np.mean(percentages))
