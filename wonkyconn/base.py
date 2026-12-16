@@ -1,4 +1,4 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
 from typing import Any
@@ -13,14 +13,13 @@ class ConnectivityMatrix:
     Represents a connectivity matrix.
 
     Attributes:
-        path (Path): The path to the ".tsv" file containing the connectivity matrix.
-        metadata (dict[str, Any]): Additional metadata associated with the connectivity matrix.
+        paths (list[Path]): The paths to the ".tsv" files containing the connectivity matrix.
+        metadata (list[dict[str, Any]]): Additional metadata associated with the connectivity matrix.
     """
 
-    path: Path
-    metadata: dict[str, Any]
+    paths: list[Path]
+    metadata: list[dict[str, Any]]
     has_header: bool = False
-    extra_paths: list[Path] = field(default_factory=list)  # other runs/tasks/sessions/dirs of the same subject
 
     def load(self) -> npt.NDArray[np.float64]:
         """
@@ -32,11 +31,17 @@ class ConnectivityMatrix:
         skiprows = 1 if self.has_header else 0
         # If multiple runs/task/sessions/directions are available,
         # average the connectivity matrices for each subject
-        mats = [np.loadtxt(p, delimiter="\t", skiprows=skiprows) for p in [self.path, *self.extra_paths]]
-        if len(mats) == 1:
-            return mats[0]
+        matrices = [np.loadtxt(path, delimiter="\t", skiprows=skiprows) for path in self.paths]
 
-        return np.nanmean(mats, axis=0)
+        if len(matrices) == 1:
+            return matrices[0]
+
+        return np.tanh(np.nanmean(np.arctanh(matrices), axis=0))
+
+    def mean_metadata(self, key: str) -> float:
+        """Mean of a numeric metadata value over all runs; NaN if no run has it."""
+        values = [m[key] for m in self.metadata if key in m]
+        return float(np.nanmean(values)) if values else float("nan")
 
     @cached_property
     def region_count(self) -> int:
