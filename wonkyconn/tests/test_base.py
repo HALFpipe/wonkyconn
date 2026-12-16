@@ -14,8 +14,8 @@ def test_load_averages_extra_paths(tmp_path):
         np.savetxt(path, mat, delimiter="\t")
         paths.append(path)
 
-    cm = ConnectivityMatrix(paths[0], metadata={}, has_header=False, extra_paths=paths[1:])
+    cm = ConnectivityMatrix(paths, metadata={}, has_header=False)
 
     loaded = cm.load()
     assert loaded.shape == (4, 4)
-    np.testing.assert_allclose(loaded, np.nanmean(mats, axis=0))
+    np.testing.assert_allclose(loaded, np.tanh(np.nanmean(np.arctanh(mats), axis=0)))
