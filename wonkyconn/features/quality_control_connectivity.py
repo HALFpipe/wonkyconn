@@ -44,7 +44,7 @@ def calculate_qcfc(
 
     """
     metrics = np.asarray(
-        [connectivity_matrix.metadata.get(metric_key, np.nan) for connectivity_matrix in connectivity_matrices]
+        [connectivity_matrix.mean_metadata(metric_key) for connectivity_matrix in connectivity_matrices]
     )
     if np.isnan(metrics).all():
         raise ValueError(f"None of the connectivity matrices have a metric with key '{metric_key}'")
