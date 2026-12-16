@@ -26,8 +26,6 @@ def calculate_degrees_of_freedom_loss(
         DegreesOfFreedomLossResult: Percentages for confound regression, motion
             scrubbing, and non-steady-state volume removal.
     """
-    # count: list[int] = [connectivity_matrix.metadata["NumberOfVolumes"] for connectivity_matrix in connectivity_matrices]
-
     calculate = partial(calculate_for_key, connectivity_matrices)  # , count)
     return DegreesOfFreedomLossResult(
         confound_regression_percentage=calculate(
@@ -65,7 +63,6 @@ def calculate_for_key(
 
     Args:
         connectivity_matrices (list[ConnectivityMatrix]): List of connectivity matrices.
-        count (Sequence[int]): The total number of volumes for each connectivity matrix.
         keys (list[str]): Metadata keys in decreasing priority. Values can be numeric or
             a sequence of strings.
         predicate (Callable[[str], bool] | None): Optional filter applied when the
