@@ -26,7 +26,7 @@ def calculate_degrees_of_freedom_loss(
         DegreesOfFreedomLossResult: Percentages for confound regression, motion
             scrubbing, and non-steady-state volume removal.
     """
-    calculate = partial(calculate_for_key, connectivity_matrices)  # , count)
+    calculate = partial(calculate_for_key, connectivity_matrices)
     return DegreesOfFreedomLossResult(
         confound_regression_percentage=calculate(
             keys=["ConfoundRegressors"],
@@ -73,22 +73,9 @@ def calculate_for_key(
     """
     percentages: list[float] = []
     for connectivity_matrix in connectivity_matrices:
-        proportions: list[float] = []
-        # Average per run, then average across runs for each subject
-        for metadata in connectivity_matrix.metadata:
-            value = _get_value(metadata, keys)
-            if value is None:
-                continue
-            count = metadata["NumberOfVolumes"]
-            if isinstance(value, float):
-                proportions.append(value / count)
-            elif isinstance(value, Sequence):
-                k = len(value) if predicate is None else sum(1 for v in value if predicate(v))
-                proportions.append(k / count)
-            else:
-                raise ValueError(f"Unexpected value for `{keys}`: {value}")
-        if proportions:
-            percentages.append(float(np.mean(proportions)) * 100)
+        proportion = connectivity_matrix.mean_proportion(keys, predicate)
+        if not np.isnan(proportion):
+            percentages.append(proportion * 100)
 
     if not percentages:
         return np.nan

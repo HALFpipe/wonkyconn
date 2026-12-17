@@ -1,10 +1,22 @@
 from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable, Sequence
 
 import numpy as np
 from numpy import typing as npt
+
+
+def _get_value(metadata: dict[str, Any], keys: list[str]) -> float | Sequence[str] | None:
+    for key in keys:
+        if key not in metadata:
+            continue
+        value = metadata[key]
+        if isinstance(value, (int, float)):
+            return float(value)
+        elif isinstance(value, Sequence):
+            return tuple(value)
+    return None
 
 
 @dataclass
@@ -42,6 +54,40 @@ class ConnectivityMatrix:
         """Mean of a numeric metadata value over all runs; NaN if no run has it."""
         values = [m[key] for m in self.metadata if key in m]
         return float(np.nanmean(values)) if values else float("nan")
+
+    def mean_proportion(
+        self,
+        keys: list[str],
+        predicate: Callable[[str], bool] | None = None,
+    ) -> float:
+        """Mean proportion of volumes affected, averaged over runs.
+
+        For each run, the proportion is the metadata value divided by
+        ``NumberOfVolumes``.
+
+        Args:
+            keys (list[str]): Metadata keys in decreasing priority. Values can be numeric or
+                a sequence of strings.
+            predicate (Callable[[str], bool] | None): Optional filter applied when the
+                metadata value is a sequence of strings.
+
+        Returns:
+            float: The mean proportion over runs; NaN if no run has any of the keys.
+        """
+        proportions: list[float] = []
+        for metadata in self.metadata:
+            value = _get_value(metadata, keys)
+            if value is None:
+                continue
+            count = metadata["NumberOfVolumes"]
+            if isinstance(value, float):
+                proportions.append(value / count)
+            elif isinstance(value, Sequence):
+                k = len(value) if predicate is None else sum(1 for v in value if predicate(v))
+                proportions.append(k / count)
+            else:
+                raise ValueError(f"Unexpected value for `{keys}`: {value}")
+        return float(np.mean(proportions)) if proportions else float("nan")
 
     @cached_property
     def region_count(self) -> int:
