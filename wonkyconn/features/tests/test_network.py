@@ -29,7 +29,7 @@ def test_single_subject_within_network_connectivity(data_path: Path) -> None:  #
     with metadata_path.open("r") as file:
         metadata = json.load(file)
 
-    connectivity_matrix = ConnectivityMatrix(relmat_path, metadata, has_header=True)
+    connectivity_matrix = ConnectivityMatrix([relmat_path], metadata, has_header=True)
     region_membership = atlas.get_yeo7_membership()
 
     mean, _, _ = single_subject_within_network_connectivity(connectivity_matrix, region_membership, yeo_network_index=7)

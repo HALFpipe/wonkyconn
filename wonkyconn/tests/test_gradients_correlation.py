@@ -31,7 +31,7 @@ def create_fake_connectivity(
             "description": "Fake symmetric connectivity matrix",
         }
 
-        connectivity_matrices.append(ConnectivityMatrix(path=path, metadata=metadata, has_header=has_header))
+        connectivity_matrices.append(ConnectivityMatrix(paths=[path], metadata=metadata, has_header=has_header))
 
     return connectivity_matrices
 
