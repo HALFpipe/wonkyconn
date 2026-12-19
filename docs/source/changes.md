@@ -1,16 +1,19 @@
 # What’s new
 
-## 26.9.1b0.dev
+## 26.9.1b0
 
-**Released MONTH YEAR**
+**Released December 2026**
 
-### New
+Maintenance release, primarily to archive the beta on Zenodo and mint a DOI.
 
 ### Fixes
 
-### Enhancements
+- Make age and sex prediction failures independent, so one failing does not skip the other (#159, @HippocampusGirl).
+- Use at most one PCA component per training sample in prediction (#161, @HippocampusGirl).
 
 ### Changes
+
+- Update CI actions and pre-commit hooks (#148, #149, #150, #151, #152, #155, @dependabot, @pre-commit-ci).
 
 
 ## 26.9.0b0

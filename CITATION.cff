@@ -2,7 +2,7 @@ cff-version: 1.2.0
 
 title: "wonkyconn"
 
-version: 0.0.1dev
+version: 26.9.1b0
 
 abstract:
   "Evaluating the residual motion in fMRI connectome and visualise reports."
@@ -12,15 +12,33 @@ message: "If you use this software, please cite it as below."
 repository-code: "https://github.com/HALFpipe/wonkyconn"
 
 contact:
-  - email: htwangtw@gmail.com
+  - email: haoting.wang@ubc.ca
     family-names: Wang
     given-names: Hao-Ting
 
 authors:
+  - family-names: Waller
+    given-names: Lea
+    orcid: "https://orcid.org/0000-0002-3239-6957"
+  - family-names: El Khantour
+    given-names: Clara
+    orcid: "https://orcid.org/0000-0002-7017-3156"
+  - family-names: Bergeret
+    given-names: Pierre
+    # orcid: "https://orcid.org/0000-0000-0000-0000"
+  - family-names: Wang
+    given-names: Seann
+    # orcid: "https://orcid.org/0000-0000-0000-0000"
+  - family-names: Dugré
+    given-names: Mathieu
+    orcid: "https://orcid.org/0000-0003-2828-6031"
+  - family-names: Bellec
+    given-names: Lune
+    orcid: "https://orcid.org/0000-0002-9111-0699"
+  - family-names: Moreau
+    given-names: Clara A.
+    orcid: "https://orcid.org/0000-0001-6217-731X"
   - family-names: Wang
     given-names: Hao-Ting
-    email: htwangtw@gmail.com
-  - family-names: Walker
-    given-names: Lea
-
+    orcid: "https://orcid.org/0000-0003-4078-2038"
 license: MIT
