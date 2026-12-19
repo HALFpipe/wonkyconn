@@ -92,7 +92,7 @@ def workflow(config: WonkyconnConfig) -> None:
 
     Group = namedtuple("Group", group_by)  # type: ignore[misc]
 
-    grouped_connectivity_matrix: defaultdict[tuple[str, ...], list[ConnectivityMatrix]] = defaultdict(list)
+    grouped_connectivity_matrix: defaultdict[tuple[str, ...], dict[str, ConnectivityMatrix]] = defaultdict(dict)
 
     segs: set[str] = set()
     for timeseries_path in tqdm(index.get(suffix="timeseries", extension=".tsv"), unit="connectivity matrices"):
@@ -115,8 +115,15 @@ def workflow(config: WonkyconnConfig) -> None:
         for relmat_path in index.get(**relmat_query):
             group = Group(*(index.get_tag_value(relmat_path, key) for key in group_by))
             logger.debug(f"Processing group {group} with file {relmat_path}")
-            connectivity_matrix = ConnectivityMatrix(relmat_path, metadata, has_header=has_header)
-            grouped_connectivity_matrix[group].append(connectivity_matrix)
+            sub = index.get_tag_value(relmat_path, "sub")
+            if sub is None:
+                raise ValueError(f'Connectivity matrix "{relmat_path}" does not have a subject tag')
+            by_subject = grouped_connectivity_matrix[group]
+            if sub in by_subject:
+                by_subject[sub].paths.append(relmat_path)
+                by_subject[sub].metadata.append(metadata)
+            else:
+                by_subject[sub] = ConnectivityMatrix([relmat_path], [metadata], has_header=has_header)
             seg = index.get_tag_value(relmat_path, seg_key)
             if seg is None:
                 raise ValueError(f'Connectivity matrix "{relmat_path}" does not have key "{seg_key}"')
@@ -129,7 +136,8 @@ def workflow(config: WonkyconnConfig) -> None:
     region_memberships: dict[str, pd.DataFrame] = {seg: atlases[seg].get_yeo7_membership() for seg in segs}
 
     records: list[dict[str, Any]] = list()
-    for key, connectivity_matrices in tqdm(grouped_connectivity_matrix.items(), unit="groups"):
+    for key, matrices_by_subject in tqdm(grouped_connectivity_matrix.items(), unit="groups"):
+        connectivity_matrices = list(matrices_by_subject.values())
         suffix = "_".join(f"{key}-{value}" for key, value in zip(group_by, key, strict=False))
         dmn_similarity_path = output_dir / "dmn-similarity" / f"{suffix}.tsv"
 
@@ -176,10 +184,10 @@ def make_record(
     filtered: list[ConnectivityMatrix] = list()
 
     for c in connectivity_matrices:
-        sub = index.get_tag_value(c.path, "sub")
+        sub = index.get_tag_value(c.paths[0], "sub")  # take first matrix for subject ID
 
         if sub is None:
-            raise ValueError(f'Connectivity matrix "{c.path}" does not have a subject tag')
+            raise ValueError(f'Connectivity matrix "{c.paths}" does not have a subject tag')
 
         # Try both formats
         candidates = [sub, f"sub-{sub}"]
@@ -203,7 +211,7 @@ def make_record(
     connectivity_matrices[:] = filtered
     seg_data_frame = data_frame.loc[subjects]
 
-    (seg,) = index.get_tag_values(seg_key, {c.path for c in connectivity_matrices})
+    (seg,) = index.get_tag_values(seg_key, {c.paths[0] for c in connectivity_matrices})
     distance_matrix = distance_matrices[seg]
     atlas = atlases[seg].image
 
